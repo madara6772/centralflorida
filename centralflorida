@@ -1,0 +1,322 @@
+<!-- CentralFlorida - Tienda online (HTML/CSS/JS) - single file
+     - Guarda este archivo como `index.html` y ábrelo en el navegador.
+     - Carrito simulado: añade/elimina productos y verás total. No procesa pagos.
+     - Imágenes de producto: este archivo usa nombres de archivo en la carpeta `images/`.
+       Reemplaza cada placeholder en `images/` con las imágenes generadas (por ejemplo: `images/camisa-blanca-front.png`).
+     - Logo original (exacto) usado en encabezado desde: `/mnt/data/28822.jpg` (si lo abres localmente, mantén la ruta o cambia a `assets/logo.png`).
+-->
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CentralFlorida — Tienda</title>
+  <style>
+    :root{
+      --accent:#FF0000; /* color primario (rojo logo) */
+      --dark:#0f1724;
+      --muted:#9aa6b2;
+      --card:#0b0b0b; /* tarjetas negras */
+      --price:#28a745; /* verde precio */
+      --radius:12px;
+      font-family: 'Poppins', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:#ffffff;color:var(--dark);-webkit-font-smoothing:antialiased}
+    header{background:#ffffff;padding:14px 20px;display:flex;align-items:center;gap:18px;position:sticky;top:0;z-index:30;border-bottom:1px solid #eee}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo-img{width:68px;height:48px;object-fit:contain}
+    .brand h1{margin:0;font-size:20px}
+    .search{flex:1;display:flex;align-items:center}
+    .search input{width:100%;padding:10px 14px;border-radius:10px;border:1px solid #eee;background:#fafafa}
+    .actions{display:flex;gap:12px;align-items:center}
+    .btn{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer}
+    main{max-width:1200px;margin:28px auto;padding:0 20px}
+
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:28px}
+    .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+    .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(12,25,40,0.06);display:flex;flex-direction:column;color:white}
+    .card img{width:100%;height:320px;object-fit:contain;border-radius:8px;background:white;padding:12px}
+    .card h3{margin:10px 0 6px;font-size:16px}
+    .price-row{display:flex;justify-content:space-between;align-items:center}
+    .price{font-weight:800;color:var(--price);margin-top:8px}
+    .small{color:#cbd5df;font-size:13px}
+    .add{margin-top:10px;background:transparent;border:2px solid var(--accent);color:var(--accent);padding:8px;border-radius:8px;cursor:pointer}
+
+    /* sidebar carrito */
+    .cart{background:#fff;border-radius:12px;padding:14px;height:fit-content;position:relative;border:1px solid #eee}
+    .cart h3{margin:0 0 10px}
+    .cart-list{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding-right:6px}
+    .cart-item{display:flex;gap:10px;align-items:center}
+    .cart-item img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+    .qty{display:flex;align-items:center;gap:6px}
+    .iconbtn{background:#f3f6f8;border:none;padding:6px;border-radius:8px;cursor:pointer}
+    .checkout{margin-top:12px;background:var(--accent);color:white;border:none;padding:12px;border-radius:10px;width:100%;font-weight:700;cursor:pointer}
+
+    /* modal */
+    .modal{position:fixed;inset:0;background:rgba(6,12,20,0.45);display:none;align-items:center;justify-content:center;padding:18px}
+    .modal.active{display:flex}
+    .modal-card{background:white;border-radius:12px;max-width:880px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px}
+    .modal-card img{width:100%;height:420px;object-fit:contain;border-radius:8px}
+    .modal-card .info h2{margin-top:0}
+
+    /* responsive */
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr}
+      .modal-card{grid-template-columns:1fr}
+      .cart{position:fixed;right:12px;bottom:12px;width:320px}
+    }
+
+    footer{max-width:1200px;margin:40px auto;padding:20px;color:var(--muted);font-size:14px}
+
+    /* contacto */
+    .contact-card{background:#f8fafc;border-radius:12px;padding:18px;border:1px solid #eee}
+
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header>
+    <div class="brand" style="cursor:default">
+      <!-- Logo exacto que subiste. Si abres localmente, conserva la ruta /mnt/data/28822.jpg o cámbiala a assets/logo.png -->
+      <img src="/mnt/data/28822.jpg" alt="Central Florida" class="logo-img">
+      <div>
+        <h1>CentralFlorida</h1>
+        <div class="small">Ropa • Camisas • Abrigos • Tenis • Tazas</div>
+      </div>
+    </div>
+
+    <div class="search">
+      <input id="search" placeholder="Buscar producto, color o talla..." />
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="openCart()">Ver carrito (<span id="cart-count">0</span>)</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section>
+        <h2 style="margin-top:6px">Catálogo</h2>
+        <p class="small">Selecciona un producto para ver detalle y vistas.</p>
+        <div class="catalog" id="catalog"></div>
+
+        <!-- Sección Sobre / Contacto -->
+        <section style="margin-top:34px">
+          <div class="contact-card">
+            <h3>Sobre CentralFlorida</h3>
+            <p class="small">CentralFlorida diseña ropa y accesorios con estilo minimalista y detalles únicos. Nuestro logo aparece en rojo sobre prendas claras y en blanco sobre prendas negras.</p>
+            <h4 style="margin-top:12px">Contáctanos</h4>
+            <p class="small">WhatsApp: <a href="https://wa.me/18097546001" target="_blank">+1 809-754-6001</a><br>Correo: <a href="mailto:gabrielamadorgrullon@gmail.com">gabrielamadorgrullon@gmail.com</a></p>
+          </div>
+        </section>
+
+      </section>
+
+      <aside class="cart" id="sidebar">
+        <h3>Carrito</h3>
+        <div class="cart-list" id="cart-list">
+          <div class="small">Tu carrito está vacío.</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+          <div class="small">Total:</div>
+          <div style="font-weight:800" id="cart-total">$0.00</div>
+        </div>
+        <button class="checkout" onclick="checkout()">Finalizar compra (simulado)</button>
+      </aside>
+    </div>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <img id="modal-img" src="" alt="producto" />
+      <div class="info">
+        <h2 id="modal-title"></h2>
+        <div class="small" id="modal-desc"></div>
+        <p style="margin-top:12px;font-size:20px;font-weight:800;color:var(--price)" id="modal-price"></p>
+        <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
+          <label>Talla:</label>
+          <select id="modal-size"><option>S</option><option>M</option><option>L</option><option>XL</option></select>
+        </div>
+        <div style="margin-top:18px;display:flex;gap:8px">
+          <button class="btn" onclick="addFromModal()">Agregar al carrito</button>
+          <button class="add" onclick="closeModal()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    © <span id="year"></span> CentralFlorida — Hecho con ❤️
+  </footer>
+
+  <script>
+    // ======= CONFIG ========
+    const STORE_NAME = 'CentralFlorida';
+
+    // Productos actualizados según tu pedido.
+    // Las rutas de imagen están en "images/". Reemplaza esos archivos con las imágenes generadas (por ejemplo: images/camisa-blanca-front.png)
+    const products = [
+      // Camisas (masculino) - vistas frontal y espalda (cada producto muestra la vista frontal por defecto; el modal puede mostrar otra imagen)
+      { id: 'cam1', category: 'Camisas', title: 'Camisa Blanca', price: 25.00, color: 'blanca', img: 'images/camisa-blanca-front.png', img_back: 'images/camisa-blanca-back.png', desc: 'Camisa blanca con logo rojo grande atrás y pequeño al frente.'},
+      { id: 'cam2', category: 'Camisas', title: 'Camisa Negra', price: 25.00, color: 'negra', img: 'images/camisa-negra-front.png', img_back: 'images/camisa-negra-back.png', desc: 'Camisa negra con logo blanco grande atrás y pequeño al frente.'},
+      { id: 'cam3', category: 'Camisas', title: 'Camisa Roja', price: 25.00, color: 'roja', img: 'images/camisa-roja-front.png', img_back: 'images/camisa-roja-back.png', desc: 'Camisa roja con logo blanco grande atrás y pequeño al frente.'},
+
+      // Abrigos (mismo estilo que camisas)
+      { id: 'abr1', category: 'Abrigos', title: 'Abrigo Blanco', price: 40.00, color: 'blanca', img: 'images/abrigo-blanco-front.png', img_back: 'images/abrigo-blanco-back.png', desc: 'Abrigo blanco con logo rojo.'},
+      { id: 'abr2', category: 'Abrigos', title: 'Abrigo Negro', price: 40.00, color: 'negra', img: 'images/abrigo-negro-front.png', img_back: 'images/abrigo-negro-back.png', desc: 'Abrigo negro con logo blanco.'},
+      { id: 'abr3', category: 'Abrigos', title: 'Abrigo Rojo', price: 40.00, color: 'roja', img: 'images/abrigo-rojo-front.png', img_back: 'images/abrigo-rojo-back.png', desc: 'Abrigo rojo con logo blanco.'},
+
+      // Pantalones (femenino)
+      { id: 'pant1', category: 'Pantalones', title: 'Pantalón Blanco', price: 35.00, color: 'blanco', img: 'images/pantalon-blanco-front.png', img_back: 'images/pantalon-blanco-back.png', desc: 'Pantalón blanco con logo rojo lateral.'},
+      { id: 'pant2', category: 'Pantalones', title: 'Pantalón Negro', price: 35.00, color: 'negro', img: 'images/pantalon-negro-front.png', img_back: 'images/pantalon-negro-back.png', desc: 'Pantalón negro con logo blanco lateral.'},
+      { id: 'pant3', category: 'Pantalones', title: 'Pantalón Crema', price: 35.00, color: 'crema', img: 'images/pantalon-crema-front.png', img_back: 'images/pantalon-crema-back.png', desc: 'Pantalón crema con logo rojo lateral.'},
+
+      // Tazas térmicas
+      { id: 'taza1', category: 'Tazas', title: 'Taza Térmica Blanca', price: 15.00, color: 'blanca', img: 'images/taza-blanca.png', img_back: 'images/taza-blanca.png', desc: 'Taza térmica blanca con logo rojo al centro.'},
+      { id: 'taza2', category: 'Tazas', title: 'Taza Térmica Negra', price: 15.00, color: 'negra', img: 'images/taza-negra.png', img_back: 'images/taza-negra.png', desc: 'Taza térmica negra con logo blanco al centro.'},
+
+      // Tenis
+      { id: 'ten1', category: 'Tenis', title: 'Tenis Blancos', price: 50.00, color: 'blancos', img: 'images/tenis-blancos-front.png', img_back: 'images/tenis-blancos-back.png', desc: 'Tenis blancos con logo rojo lateral.'},
+      { id: 'ten2', category: 'Tenis', title: 'Tenis Negros', price: 50.00, color: 'negros', img: 'images/tenis-negros-front.png', img_back: 'images/tenis-negros-back.png', desc: 'Tenis negros con logo blanco lateral.'}
+    ];
+
+    // ======= estado ======
+    let cart = {}; // { productId: {product, qty, size} }
+
+    // ======= util ======
+    function formatPrice(n){ return '$' + n.toFixed(2); }
+
+    // ======= render catálogo ======
+    const catalogEl = document.getElementById('catalog');
+    function renderCatalog(list){
+      catalogEl.innerHTML = '';
+      list.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <img src="${p.img}" alt="${p.title}" onclick="openModal('${p.id}')" />
+          <h3>${p.title}</h3>
+          <div class="small">${p.desc}</div>
+          <div class="price-row">
+            <div class="price">${formatPrice(p.price)}</div>
+            <button class="add" onclick="event.stopPropagation(); addToCart('${p.id}')">Agregar</button>
+          </div>
+        `;
+        catalogEl.appendChild(div);
+      });
+    }
+    renderCatalog(products);
+
+    // ======= búsqueda simple ======
+    document.getElementById('search').addEventListener('input', (e)=>{
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = products.filter(p => (p.title + ' ' + p.desc + ' ' + p.category).toLowerCase().includes(q));
+      renderCatalog(filtered);
+    });
+
+    // ======= modal ======
+    const modal = document.getElementById('modal');
+    let modalProduct = null;
+    function openModal(id){
+      modalProduct = products.find(p=>p.id===id);
+      if(!modalProduct) return;
+      // si hay imagen de espalda, mostrar opción (por simplicidad, cargamos frontal y espalda alternando)
+      document.getElementById('modal-img').src = modalProduct.img;
+      document.getElementById('modal-title').textContent = modalProduct.title;
+      document.getElementById('modal-desc').textContent = modalProduct.desc;
+      document.getElementById('modal-price').textContent = formatPrice(modalProduct.price);
+      modal.classList.add('active');
+
+      // mostrar botón para ver espalda si existe
+      const btnArea = document.getElementById('modal-actions');
+      btnArea.innerHTML = `
+        <button class="btn" onclick="addFromModal()">Agregar al carrito</button>
+        <button class="add" onclick="toggleView()">Ver espalda / frente</button>
+      `;
+    }
+    function closeModal(){ modal.classList.remove('active'); }
+    function toggleView(){ if(!modalProduct) return; const img = document.getElementById('modal-img'); img.src = (img.src.endsWith(modalProduct.img) ? modalProduct.img_back : modalProduct.img); }
+
+    // ======= carrito ======
+    function saveCart(){ localStorage.setItem('cf_cart', JSON.stringify(cart)); }
+    function loadCart(){ const raw = localStorage.getItem('cf_cart'); if(raw) cart=JSON.parse(raw); renderCart(); }
+
+    function addToCart(id, size='M'){
+      const p = products.find(x=>x.id===id);
+      if(!p) return; 
+      if(!cart[id]) cart[id] = { product: p, qty: 0, size };
+      cart[id].qty += 1;
+      saveCart(); renderCart();
+      flashCount();
+    }
+    function addFromModal(){ if(!modalProduct) return; const size = document.getElementById('modal-size').value; addToCart(modalProduct.id, size); closeModal(); }
+    function changeQty(id, delta){ if(!cart[id]) return; cart[id].qty += delta; if(cart[id].qty<=0) delete cart[id]; saveCart(); renderCart(); }
+    function removeItem(id){ delete cart[id]; saveCart(); renderCart(); }
+
+    function renderCart(){
+      const el = document.getElementById('cart-list');
+      el.innerHTML = '';
+      const keys = Object.keys(cart);
+      if(keys.length===0){ el.innerHTML = '<div class="small">Tu carrito está vacío.</div>'; document.getElementById('cart-total').textContent = formatPrice(0); document.getElementById('cart-count').textContent = '0'; return; }
+      let total = 0; let count = 0;
+      keys.forEach(k=>{
+        const it = cart[k];
+        const row = document.createElement('div'); row.className='cart-item';
+        row.innerHTML = `
+          <img src="${it.product.img}" />
+          <div style="flex:1">
+            <div style="font-weight:700;color:#111">${it.product.title}</div>
+            <div class="small">Talla: ${it.size} • ${formatPrice(it.product.price)}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+            <div class="qty">
+              <button class="iconbtn" onclick="changeQty('${k}', -1)">−</button>
+              <div style="min-width:22px;text-align:center">${it.qty}</div>
+              <button class="iconbtn" onclick="changeQty('${k}', 1)">+</button>
+            </div>
+            <button class="small" style="background:transparent;border:none;color:#d23;cursor:pointer" onclick="removeItem('${k}')">Eliminar</button>
+          </div>
+        `;
+        el.appendChild(row);
+        total += it.product.price * it.qty; count += it.qty;
+      });
+      document.getElementById('cart-total').textContent = formatPrice(total);
+      document.getElementById('cart-count').textContent = String(count);
+    }
+
+    function openCart(){ document.getElementById('sidebar').scrollIntoView({behavior:'smooth'}); }
+
+    function checkout(){
+      const keys = Object.keys(cart);
+      if(keys.length===0){ alert('Tu carrito está vacío. Añade productos antes de finalizar.'); return; }
+      // Simular finalización
+      let summary = 'Resumen de tu compra:
+
+';
+      let total = 0;
+      keys.forEach(k=>{ const it = cart[k]; summary += `${it.qty} x ${it.product.title} (${it.size}) — ${formatPrice(it.product.price * it.qty)}
+`; total += it.product.price * it.qty; });
+      summary += `
+Total: ${formatPrice(total)}
+
+(Compra simulada — aquí integrarías Stripe/PayPal)`;
+      alert(summary);
+      // vaciar carrito
+      cart = {}; saveCart(); renderCart();
+    }
+
+    function flashCount(){ const el = document.getElementById('cart-count'); el.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300}); }
+
+    // init
+    document.getElementById('year').textContent = new Date().getFullYear();
+    loadCart();
+
+    // cerrar modal al hacer click fuera
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); });
+
+  </script>
+</body>
+</html>
